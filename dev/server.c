@@ -1,6 +1,7 @@
 /*
  * server.c - minimal single-threaded HTTP server for the Welcome Hub UI.
  * Routes: GET /api/state, GET /api/info, POST /api/toggle, GET / (web/index.html).
+ * A successful toggle restarts SceShellUI so Home picks the change up.
  */
 #include <errno.h>
 #include <signal.h>
@@ -20,6 +21,7 @@
 #include "config.h"
 #include "db.h"
 #include "server.h"
+#include "shellui.h"
 
 /*
  * Embed web/index.html into the payload at build time (no external tools
@@ -296,6 +298,9 @@ static int parse_enabled(const char *body, int *value) {
     return -1;
 }
 
+/* Result of the last SceShellUI restart ("" = fine), shown by GET /api/state. */
+static char last_restart_error[256];
+
 static int handle_http_request(int client_fd, const char *database_path, int port,
                               uint32_t firmware_version) {
     char request[4096];
@@ -304,6 +309,7 @@ static int handle_http_request(int client_fd, const char *database_path, int por
     char response[512];
     char error_message[256] = {0};
     char escaped[256];
+    int restart_requested = 0;
 
     if(read_full_request(client_fd, request, sizeof(request), &body) < 0) {
         close(client_fd);
@@ -313,8 +319,15 @@ static int handle_http_request(int client_fd, const char *database_path, int por
     if(strncmp(request, "GET /api/state", 14) == 0) {
         if(welcomehub_get_visible(database_path, &visible, error_message,
                                   sizeof(error_message)) == 0) {
-            snprintf(response, sizeof(response), "{\"enabled\":%s}",
-                     visible ? "true" : "false");
+            int armed = 0;
+
+            /* Best effort: the page only shows it as extra information. */
+            (void)welcomehub_get_armed(database_path, &armed, error_message,
+                                       sizeof(error_message));
+            json_escape_string(escaped, sizeof(escaped), last_restart_error);
+            snprintf(response, sizeof(response),
+                     "{\"enabled\":%s,\"armed\":%s,\"restartError\":\"%s\"}",
+                     visible ? "true" : "false", armed ? "true" : "false", escaped);
         } else {
             json_escape_string(escaped, sizeof(escaped), error_message);
             snprintf(response, sizeof(response),
@@ -366,6 +379,9 @@ static int handle_http_request(int client_fd, const char *database_path, int por
                      after ? "true" : "false");
             send_http_response(client_fd, response, strlen(response), 200,
                                "application/json");
+            /* Home reads app.db when SceShellUI starts: restart it after the
+             * answer went out (the restart blocks and may close this page). */
+            restart_requested = 1;
         }
     } else if(strncmp(request, "GET /", 5) == 0) {
         send_http_response(client_fd, (const char *)web_index_html,
@@ -377,7 +393,7 @@ static int handle_http_request(int client_fd, const char *database_path, int por
     }
 
     close(client_fd);
-    return 0;
+    return restart_requested;
 }
 
 int welcomehub_server_run(const char *database_path, int port,
@@ -431,7 +447,12 @@ int welcomehub_server_run(const char *database_path, int port,
         setsockopt(client_fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
         setsockopt(client_fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
 
-        handle_http_request(client_fd, database_path, port, firmware_version);
+        if(handle_http_request(client_fd, database_path, port, firmware_version)) {
+            /* The page was answered already; it reads the outcome from
+             * GET /api/state (restartError) a few seconds later. */
+            last_restart_error[0] = '\0';
+            (void)welcomehub_restart_shellui(last_restart_error, sizeof(last_restart_error));
+        }
     }
 
     close(server_fd);

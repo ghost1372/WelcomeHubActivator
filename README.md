@@ -24,8 +24,8 @@ A PS5 ELF payload that enables the Welcome Hub.
 
 1. Download the latest `WelcomeHubActivator.elf` from the [GitHub Releases](https://github.com/ghost1372/WelcomeHubActivator/releases) page.
 2. Send the ELF to your PS5 using [Payload Sender](https://github.com/ghost1372/payloadsender) or [payload manager](https://github.com/itsPLK/ps5-payload-manager) payload.
-3. Wait for the **Welcome Hub activated** confirmation message.
-4. Sign out of your account and sign in again to see the changes.
+3. Wait for the payload's web page to open, then switch the toggle on.
+4. The Home UI restarts by itself after every toggle (only `SceShellUI` is restarted; the jailbreak is kept), so the change shows up right away. If the page reports that the restart failed, sign out and sign in again.
 
 
 ## How to compile
@@ -45,6 +45,12 @@ The output is `WelcomeHubActivator.elf`.
 
 > [!TIP] 
 > Creates a backup of `/system_data/priv/mms/app.db` at `/system_data/priv/mms/app.bckdb` before making any modifications, allowing the original database to be restored if anything goes wrong.
+
+### Staying activated
+
+When the toggle is on, the payload also installs two small SQLite triggers per user in `app.db` (`whact_u_<user>` and `whact_i_<user>`). If the console later rewrites the Welcome Hub row (a system update, a re-inserted icon) and hides it, the trigger puts `visible` back to `1`. Switching the toggle off removes the triggers first, so the console behaves exactly as it did before.
+
+On every launch the payload re-checks this: if the hub is switched on, any hidden row is repaired, missing triggers are re-installed (for example for a user added since), and `SceShellUI` is restarted automatically when a row had to be repaired. If you already enabled the hub with an older version, just run the new payload once: no off/on cycle is needed. If you switched the hub off, the payload leaves it off.
 
 > [!TIP]
 > You only need to inject the payload once. After activation, the changes persist even if you restart or shut down your PS5. You don’t need to run the payload again.

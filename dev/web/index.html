@@ -235,7 +235,7 @@
         <span class="message-icon" aria-hidden="true">✦</span>
         <div>
           <h2 id="messageTitle">Note</h2>
-          <p id="messageText">Sign out and sign in again to take effect.</p>
+          <p id="messageText">Toggling restarts the Home UI automatically, so the change applies right away.</p>
         </div>
       </aside>
     </section>
@@ -250,6 +250,7 @@
     const statePill = document.getElementById('statePill');
     const messageTitle = document.getElementById('messageTitle');
     const messageText = document.getElementById('messageText');
+    const NOTE = 'Toggling restarts the Home UI automatically, so the change applies right away.';
     function showMessage(title, text) {
       messageTitle.textContent = title;
       messageText.textContent = text;
@@ -262,7 +263,7 @@
       if (error) {
         showMessage('Error', error);
       } else {
-        showMessage('Note', 'Sign out and sign in again to take effect.');
+        showMessage('Note', NOTE);
       }
     }
     fetch('/api/info').then(r => r.json()).then(d => {
@@ -288,10 +289,26 @@
         .then(res => {
           if (!res.ok || res.data.ok === false) { throw new Error(res.data.error || 'Toggle failed.'); }
           confirmed = Boolean(res.data.enabled);
-          if (mine === seq) { applyState(confirmed, res.data.error || ''); }
+          if (mine === seq) { applyState(confirmed, res.data.error || ''); afterToggle(); }
         })
         .catch(err => { if (mine === seq) { applyState(confirmed, err && err.message ? err.message : 'Toggle failed.'); } });
     });
+    // The server restarts SceShellUI right after answering the toggle (see server.c).
+    // Wait for it, then read whether it worked; this page may be closed by the restart.
+    function afterToggle() {
+      statusToggle.disabled = true;
+      showMessage('Applying', 'Restarting the Home UI so the change shows up. This can take a few seconds and may close this page.');
+      setTimeout(function() {
+        fetch('/api/state').then(r => r.json()).then(d => {
+          statusToggle.disabled = false;
+          if (d.restartError) { showMessage('Restart failed', d.restartError + ' Sign out and sign in again to apply the change.'); }
+          else { showMessage('Done', 'The Home UI was restarted and the change is applied.'); }
+        }).catch(() => {
+          statusToggle.disabled = false;
+          showMessage('Note', 'Could not confirm the restart. If the change is not visible, sign out and sign in again.');
+        });
+      }, 12000);
+    }
   </script>
 </body>
 </html>

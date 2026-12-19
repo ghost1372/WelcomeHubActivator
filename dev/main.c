@@ -36,6 +36,7 @@
 #include "config.h"
 #include "db.h"
 #include "server.h"
+#include "shellui.h"
 
 int sceUserServiceInitialize(void *arg);
 int sceSystemServiceLaunchWebBrowser(const char *uri, void *arg);
@@ -147,11 +148,17 @@ main(void) {
 
 	if(firmware_version >= WELCOMEHUB_MIN_FW) {
 		char error_message[256];
+		int tables_changed = 0;
 
 		/* Best effort: EEXIST just means a backup is already there. */
 		(void)copy_file(database_path, backup_path);
 		/* Keep the UI available even if activation fails. */
-		(void)welcomehub_activate(database_path, error_message, sizeof error_message);
+		if(welcomehub_activate(database_path, error_message, sizeof error_message,
+							   &tables_changed) == 0 && tables_changed > 0) {
+			/* Hidden rows were just repaired: Home only lists the hub after
+			 * SceShellUI restarts. Best effort, signing out and in also works. */
+			(void)welcomehub_restart_shellui(error_message, sizeof error_message);
+		}
 	}
 
 	launch_ps5_browser();

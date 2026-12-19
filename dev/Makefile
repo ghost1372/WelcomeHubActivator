@@ -9,8 +9,8 @@ endif
 
 PAYLOAD_VERSION ?= v1.2.0
 ELF := WelcomeHubActivator-$(PAYLOAD_VERSION).elf
-SOURCES := main.c db.c server.c sqlite/sqlite3.c
-HEADERS := config.h db.h server.h sqlite/sqlite3.h
+SOURCES := main.c db.c server.c shellui.c sqlite/sqlite3.c
+HEADERS := config.h db.h server.h shellui.h sqlite/sqlite3.h
 ASSETS  := web/index.html
 CPPFLAGS := -DWELCOMEHUB_PAYLOAD_VERSION=\"$(PAYLOAD_VERSION)\"
 CFLAGS := -Wall -Werror -Os
