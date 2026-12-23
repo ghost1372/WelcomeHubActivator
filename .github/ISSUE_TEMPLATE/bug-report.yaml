@@ -37,8 +37,8 @@ body:
     attributes:
       label: Payload version
       options:
+        - "v1.3.0"
         - "v1.2.0"
-        - "v1.0.0"
   - type: dropdown
     validations:
       required: true
