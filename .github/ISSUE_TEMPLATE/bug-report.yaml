@@ -47,6 +47,8 @@ body:
       description: Which PS5 system software version is installed on your console?
       multiple: true
       options:
+        - "14.42"
+        - "14.40"
         - "13.60"
         - "13.42"
         - "13.40"
