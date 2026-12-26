@@ -37,8 +37,8 @@ body:
     attributes:
       label: Payload version
       options:
+        - "v1.4.0"
         - "v1.3.0"
-        - "v1.2.0"
   - type: dropdown
     validations:
       required: true
@@ -49,6 +49,11 @@ body:
       options:
         - "14.42"
         - "14.40"
+        - "14.23"
+        - "14.22"
+        - "14.20"
+        - "14.10"
+        - "14.00"
         - "13.60"
         - "13.42"
         - "13.40"
