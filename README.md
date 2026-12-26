@@ -9,6 +9,9 @@ A PS5 ELF payload that enables the Welcome Hub.
 - A PS5 payload loader capable of running this ELF and a console running supported firmware `10.00`–`13.60`.
 - You need to perform fake account activation and fake sign-in beforehand. You can use [**ProsperoManager**](https://github.com/notmaj0r/ProsperoMgr/releases/) to complete both steps.
 
+> [!NOTE]
+> Firmware 14.40 and 14.42 are experimental. The payload starts and activates the hub on 14.42, but it has only been tried on one console. That console later reported a corrupted database and rebuilt it; the cause is not known. Back up your saves first.
+
 > [!IMPORTANT]
 > This payload supports PS5 firmware 10.00–13.60. Welcome Hub was introduced in firmware 10.00+, so it is not available on firmware versions below 10.00. Therefore, the Welcome Hub cannot be activated on those versions.
 
